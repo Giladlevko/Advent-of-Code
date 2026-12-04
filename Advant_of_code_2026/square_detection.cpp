@@ -70,11 +70,100 @@ void square_detection(vector<string>&map){
     cout<<count;
 }
 
+
+
+
+struct coords{
+    int x;
+    int y;
+    bool operator!=(coords&other){
+        if(x == other.x && y == other.y){
+            return false;
+        }
+        return true;
+    }
+};
+
+
+vector<coords> get_tree_coords(vector<string>&map){
+    vector<coords>tree_coords;
+    for(int i = 0; i<map.size(); i++){
+        for(int j = 0; j<map[i].size(); j++){
+            if(map[i][j] == '#'){
+                tree_coords.push_back({i,j});
+            }
+        }
+    }
+    return tree_coords;
+}
+
+struct point_vector{
+    int d_x;
+    int d_y;
+    void turn(){
+        int temp = d_x;
+        d_x = -d_y;
+        d_y = temp;
+    }
+};
+
+bool tree_in_map(coords& point,vector<string>&map){
+    if(
+        point.x>=0 && point.y>=0
+        &&
+        point.x<map.size() && point.y<map.size()
+        && 
+        map[point.x][point.y] == '#'
+    ){
+        return true;
+    }
+    return false;
+}
+
+//also counts rotated squares
+void count_squares(vector<string>&map){
+    vector<coords>tree_coords = get_tree_coords(map);
+    int count = 0;
+    for(int i = 0; i<tree_coords.size(); i++){
+        for(int j = i+1; j<tree_coords.size(); j++){
+            int d_x = tree_coords[j].x - tree_coords[i].x;
+            int d_y = tree_coords[j].y - tree_coords[i].y;
+            point_vector side = {d_x,d_y};
+            coords current_point = {tree_coords[j].x,tree_coords[j].y};
+            coords first_point = {tree_coords[i].x,tree_coords[i].y};
+            //cout<<"init point "<<first_point.x<<","<<first_point.y<<"\n";
+            bool is_square = true;
+            while(current_point != first_point){
+                //cout<<"vector: "<<side.d_x<<","<<side.d_y<<"\n";
+                //cout<<"current point "<<current_point.x<<","<<current_point.y<<"\n";
+                side.turn();
+                current_point.x += side.d_x;
+                current_point.y += side.d_y;
+                if(!tree_in_map(current_point,map) || current_point.x < first_point.x){
+                    is_square = false;
+                    break;
+                }
+            }
+            if(is_square){
+                count++;
+            }
+            
+        }
+    }
+    cout<<count;
+}
+
+
+
+
+
+
 int main(){
     vector<string>map;
     string line;
     while(cin >> line && line != "q"){
         map.push_back(line);
     }
-    square_detection(map);
+    //square_detection(map);
+    count_squares(map);
 }
