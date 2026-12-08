@@ -7,6 +7,8 @@
 using namespace std;
 
 
+//day 4 of the event
+
 bool pattern_fits(vector<string>&matrix,int pattern_size){
     for(int j = 0; j<pattern_size; j++){
         char c = '\0';

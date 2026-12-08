@@ -6,6 +6,8 @@
 #include<string>
 using namespace std;
 
+//day 2 of the event
+
 //waypoint pattern: r(red) o(orange) y(yellow) g(green) b(blue) v(violet)
 string pattern = "roygbv";
 

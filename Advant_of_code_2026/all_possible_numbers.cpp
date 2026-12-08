@@ -8,6 +8,8 @@
 #include<string>
 using namespace std;
 
+//day 5 of the event
+
 void backspace(int& current_num){
     string string_form = std::to_string(current_num);
     string_form.pop_back();

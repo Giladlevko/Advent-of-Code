@@ -5,6 +5,8 @@
 #include<string>
 using namespace std;
 
+//day 1 of the event
+
 struct id_data{
     long long id;
     int freq; 

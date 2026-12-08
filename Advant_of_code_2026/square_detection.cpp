@@ -6,6 +6,8 @@
 #include<string>
 using namespace std;
 
+//day 3 of the event
+
 //tree = #, ground = .
 
 bool has_down_tree(vector<string>&map,int dist,int i,int j){
