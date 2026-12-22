@@ -38,6 +38,14 @@ class row{
 class graph{
     public:
         graph(vector<row>m):matrix(m),first_non_pivot_row(0){}
+        graph(vector<vector<double>>m){
+            vector<row>converted;
+            for(const auto& v:m){
+                converted.push_back(row(v));
+            }
+            matrix = converted;
+            first_non_pivot_row = 0;
+        }
 
         row& operator[](int i){
             return matrix[i];
@@ -59,7 +67,7 @@ class graph{
 pair<int,int> find_left_most_non_zero_in_non_pivot(const graph& g){
     int top = g.first_non_pivot_row;
     int size = g.size();
-    int row_size = size + 1;
+    int row_size = g[0].size();
     int best_row = -1;
     int first_non_zero = -1;
     for(int i = top; i<size; i++){
@@ -88,7 +96,7 @@ void swap_to_top(int i,graph& g){
 
 void resize_row(int best_row,int best_index,graph& g){
     double pivot_size = g[best_row][best_index];
-    int row_size = g.size() + 1;
+    int row_size = g[0].size();
     for(int i = 0; i<row_size; i++){
         g[best_row][i] /= pivot_size;
     }
@@ -96,7 +104,7 @@ void resize_row(int best_row,int best_index,graph& g){
 
 void subtruct_row_from_others(int best_row,int pivot_index,graph& g){
     int size = g.size();
-    int row_size = size +1;
+    int row_size = g[0].size();
     for(int i = 0; i<size; i++){
         double subtruct_count = g[i][pivot_index];
         if(i == best_row){continue;}
@@ -109,7 +117,7 @@ void subtruct_row_from_others(int best_row,int pivot_index,graph& g){
 
 void guassian_elimination(graph& g){
     int graph_size = g.size();
-    int pivot_index = 0;;
+    int pivot_index = 0;
     int best_row = 0;
     pair<int,int> best_row_and_index;
 
@@ -132,21 +140,7 @@ void guassian_elimination(graph& g){
         g.first_non_pivot_row += 1;
     }
 
-    read_answers(g);
 }
-
-
-struct coord{
-    coord(string a){
-        vector<int> b = split_to_int(a,',');
-        x = b[0];
-        y = b[1];
-    }
-    coord(int i = -1, int j = -1):x(i),y(j){}
-
-    int x;
-    int y;
-};
 
 
 vector<int> split_to_int(string& s,char c){
@@ -165,7 +159,22 @@ vector<int> split_to_int(string& s,char c){
     return parts;
 }
 
-vector<string> split(string& s,string c){
+
+struct coord{
+    coord(string a){
+        vector<int> b = split_to_int(a,',');
+        x = b[0];
+        y = b[1];
+    }
+    coord(int i = -1, int j = -1):x(i),y(j){}
+
+    int x;
+    int y;
+};
+
+
+
+vector<string> split(const string& s,string c){
     vector<string>parts;
     int start = 0;
     int pos;
@@ -182,7 +191,7 @@ vector<string> split(string& s,string c){
 }
 
 
-unordered_map<string,int> build_symbol_index_map(vector<string>&inst_data){
+unordered_map<string,int> build_symbol_index_map(vector<string>&inst_data,int&var_count){
     int current_index = 0;
     unordered_map<string,int>symb_index;
     for(const string&inst:inst_data){
@@ -213,13 +222,14 @@ unordered_map<string,int> build_symbol_index_map(vector<string>&inst_data){
             }
         }
     }
+    var_count = current_index;
     return symb_index;
 }
 
 
 
-unordered_map<string,vector<string>> parse_instructions(vector<string>inst_data){
-    unordered_map<string,pair<int,vector<string>>>data;
+unordered_map<string,vector<string>> parse_instructions(vector<string>&inst_data){
+    unordered_map<string,vector<string>>data;
     int current_index = 0;
     for(int i = 0; i<inst_data.size(); i++){
         vector<string>inst = split(inst_data[i]," is ");
@@ -229,18 +239,18 @@ unordered_map<string,vector<string>> parse_instructions(vector<string>inst_data)
 }
 
 
-void inst_to_equation(
+pair<vector<vector<double>>,vector<vector<double>>> inst_to_equation(
     unordered_map<string,vector<string>>&ordered_inst,
     unordered_map<string,int>&symb_index,
     int var_count
 ){
-    vector<vector<int>>x_equations;
-    vector<vector<int>>y_equations;
+    vector<vector<double>>x_equations;
+    vector<vector<double>>y_equations;
     for(const auto& p:ordered_inst){
         for(const string& s:p.second){
-            vector<int>x_equation(var_count+1,0);
-            vector<int>y_equation(var_count+1,0);
-            string inst = split(s," ");
+            vector<double>x_equation(var_count+1,0);
+            vector<double>y_equation(var_count+1,0);
+            vector<string> inst = split(s," ");
             if(inst[0] == "at"){
                 coord pos(inst[1]);
                 int index = symb_index[p.first];
@@ -277,6 +287,41 @@ void inst_to_equation(
         }
     }
     ///return equation matrix then solve using guassian elimination
+    return {x_equations,y_equations};
+}
+
+
+int find_item_index_in_guassian_graph(int item_index,graph&g){
+    for(int i = 0; i<g.size(); i++){
+        if(g[i].pivot_index == item_index){
+            return i;
+        }
+    }
+    return -1;
+}
+
+void solve_item_positions(vector<string>&inst_data){
+    int var_count = 0;
+    unordered_map<string,int>symb_index = build_symbol_index_map(inst_data,var_count);
+    unordered_map<string,vector<string>>ordered_inst = parse_instructions(inst_data);
+    pair<vector<vector<double>>,vector<vector<double>>> equations = inst_to_equation(ordered_inst,symb_index,var_count);
+    graph graph_x(equations.first);
+    graph graph_y(equations.second);
+    guassian_elimination(graph_x);
+    guassian_elimination(graph_y);
+    int index_X = symb_index["X"];
+    int index_shovel = symb_index["SHOVEL"];
+    //cout<<"X index: "<<index_X<<" and shovel index: "<<index_shovel<<"\n";
+    
+    int g_shovel_x_index = find_item_index_in_guassian_graph(index_shovel,graph_x);
+    int g_shovel_y_index = find_item_index_in_guassian_graph(index_shovel,graph_y);
+    cout<<"Part 2 - shovel position: ";
+    cout<<graph_x[g_shovel_x_index][var_count]<<","<<graph_y[g_shovel_y_index][var_count]<<endl;
+    
+    int g_X_x_index = find_item_index_in_guassian_graph(index_X,graph_x);
+    int g_X_y_index = find_item_index_in_guassian_graph(index_X,graph_y);
+    cout<<"Part 2 - X position: ";
+    cout<<graph_x[g_X_x_index][var_count]<<","<<graph_y[g_X_y_index][var_count]<<"\n";
 }
 
 
@@ -326,9 +371,9 @@ void find_shovel(vector<string>&inst_data){
     cout<<shovel_pos.x <<","<<shovel_pos.y<<endl;
 
     //need to implement guassian elimination for part 2
-    cout<<"part 2 X: ";
-    coord x_pos = find_item("X",ordered_inst,answer_map);
-    cout<<x_pos.x <<","<<x_pos.y<<endl;
+    //cout<<"part 2 X: ";
+    //coord x_pos = find_item("X",ordered_inst,answer_map);
+    //cout<<x_pos.x <<","<<x_pos.y<<endl;
 }
 
 int main(){
@@ -338,4 +383,5 @@ int main(){
         data.push_back(s);
     }
     find_shovel(data);
+    solve_item_positions(data);
 }
